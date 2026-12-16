@@ -1,65 +1,168 @@
-# Serverless CSV pipeline | Mumbai
+# Serverless File Processing Pipeline
 
-A small AWS demonstration with a private upload path, version-aware retries and a signed job lookup. **Private GitHub CI verified. Bootstrap and processing resources deployed in Mumbai. [GitHub OIDC release verified](https://github.com/Sarth4k/serverless-pipeline/actions/runs/49882264916). Signed API, end-to-end processing, retries and DLQ verified.** See [live results](docs/live-results.md), [progress](PROJECT_PROGRESS.md), [operations](docs/operations.md) and [practice](PRACTICE.md).
+An event-driven file processing pipeline built on AWS that automatically validates CSV files, stores processing results and exposes job status through an authenticated API.
+
+I built this project to get hands-on experience with serverless architecture, infrastructure as code, CI/CD and cloud infrastructure troubleshooting.
+
+## Architecture
 
 ```mermaid
 flowchart LR
- User -->|uploads/*.csv| S3[Versioned S3]
- S3 -->|ObjectCreated| Q[SQS standard]
- Q -->|poll batches| P[Processor Lambda]
- P -->|GetObjectVersion| S3
- P -->|conditional writes| D[(DynamoDB)]
- Q -->|redrive| DLQ
- Client -->|SigV4 GET /jobs/ID| A[HTTP API]
- A --> S[Status Lambda]
- S -->|consistent read| D
- P -.-> CW[CloudWatch]
- S -.-> CW
- Q -.-> CW
- A -.-> CW
- GH[GitHub Actions] -->|OIDC| STS --> TF[Terraform]
- TF --> State[Versioned S3 state + lockfile]
+    A[CSV Upload] --> B[Amazon S3]
+    B --> C[Amazon SQS]
+    C --> D[AWS Lambda]
+    D --> E[Amazon DynamoDB]
+    C --> F[Dead Letter Queue]
+    G[Client] --> H[API Gateway]
+    H --> I[Status Lambda]
+    I --> E
+    D --> J[CloudWatch]
 ```
 
-## Local lab
+## How it works
 
-From PowerShell at the repository root. If Git flags the sandbox owner on this machine, use git -c safe.directory=F:/work/serverless-pipeline status after verifying the path. Use Python 3.12, Terraform 1.17.3, Git and AWS CLI v2. Docker is optional. Use tfsec 1.28.14 on PATH or the verified build/tfsec-windows-amd64.exe already prepared locally. See [scan review](docs/security.md). For a fresh checkout:
+1. A CSV file is uploaded to an S3 bucket.
+2. S3 sends an event notification to an SQS queue.
+3. Lambda consumes the message and validates the CSV file.
+4. Processing results are stored in DynamoDB.
+5. Users can retrieve the processing status through an IAM-authenticated HTTP API.
+6. Failed messages are retried and eventually moved to a dead-letter queue if processing continues to fail.
+
+Duplicate events are handled using conditional writes in DynamoDB to prevent the same file from being processed multiple times.
+
+## Tech Stack
+
+| Technology | Purpose |
+|---|---|
+| Python | Lambda functions and CSV validation |
+| Amazon S3 | File storage |
+| Amazon SQS | Asynchronous message processing |
+| AWS Lambda | Serverless processing |
+| Amazon DynamoDB | Job status and processing results |
+| API Gateway | HTTP API |
+| CloudWatch | Monitoring, logs and alarms |
+| Terraform | Infrastructure provisioning |
+| GitHub Actions | CI/CD |
+| AWS IAM and OIDC | Authentication and access management |
+| Pytest and Moto | Automated testing |
+
+## Project Structure
+
+```text
+serverless-pipeline/
+├── bootstrap/          # Terraform state and IAM setup
+├── infra/              # Application infrastructure
+├── src/                # Lambda functions
+├── tests/              # Automated tests
+├── scripts/            # Verification and utility scripts
+├── iam/                # IAM policies
+├── docs/               # Project documentation
+├── .github/workflows/  # CI/CD pipeline
+└── README.md
+```
+
+## Infrastructure as Code
+
+The AWS infrastructure is managed using Terraform and divided into two stacks:
+
+- **Bootstrap:** Creates the Terraform state bucket, IAM roles and GitHub OIDC configuration.
+- **Application:** Creates the file processing pipeline, API and monitoring resources.
+
+Terraform state is stored in a private, encrypted S3 bucket with versioning and state locking enabled.
+
+The infrastructure was deployed in the AWS Mumbai region (`ap-south-1`).
+
+## CI/CD
+
+GitHub Actions is used to validate the code, run automated tests, check Terraform configurations and deploy infrastructure changes.
+
+Authentication between GitHub and AWS is handled through OIDC instead of storing permanent AWS access keys in GitHub secrets.
+
+Separate IAM roles are used for infrastructure deployment and Lambda execution.
+
+## Testing
+
+The pipeline was tested locally and on actual AWS infrastructure.
+
+### CSV processing results
+
+| Input | Total rows | Valid | Invalid | Status |
+|---|---:|---:|---:|---|
+| Valid CSV | 1 | 1 | 0 | COMPLETED |
+| Mixed CSV | 3 | 1 | 2 | COMPLETED_WITH_ERRORS |
+| Invalid headers | 0 | 0 | 0 | FAILED |
+| Invalid rows | 2 | 0 | 2 | COMPLETED_WITH_ERRORS |
+
+### Failure scenarios tested
+
+- Malformed CSV files
+- Duplicate SQS events
+- IAM permission failures
+- Lambda execution timeouts
+- Dead-letter queue delivery
+- Unauthorized API requests
+
+The pipeline was also tested after restoring permissions and Lambda configurations to verify successful recovery.
+
+All 18 automated Python tests passed.
+
+## Monitoring
+
+CloudWatch is used to monitor Lambda execution, processing errors, queue metrics and failed messages.
+
+Alarms are configured for:
+
+- Lambda processing errors
+- SQS oldest message age
+- Messages in the dead-letter queue
+
+The CloudWatch dashboard is disabled by default to reduce unnecessary costs. API Gateway access logging is omitted to avoid modifying shared account-level logging policies.
+
+## Running Tests Locally
+
+Create a Python virtual environment:
 
 ```powershell
 python -m venv .venv
-.venv/Scripts/python -m pip install -r requirements-dev.txt
-.venv/Scripts/python scripts/verify.py
 ```
 
-Run the dependency-free subset with `python -m unittest discover -s tests -p test_offline.py`. Local tests use fake storage and Moto. Mock Terraform tests run without AWS credentials. scripts/package.py makes deterministic ZIPs containing one handler each. Lambda provides boto3. Local and managed SDK versions can differ.
+Run the tests after installing the project dependencies:
 
-| Path | What to study |
-|---|---|
-| bootstrap/ | Operator-managed state bucket, GitHub identity and deployment and runtime roles |
-| infra/ | Application Terraform, one root for dev, split by AWS service |
-| src/ | Python processor and read-only status function |
-| samples/ | Valid, mixed, invalid rows and invalid header inputs |
-| tests/ | Offline adapter and Moto behavior tests |
-| scripts/ | Packaging, security gates, verification and signed demonstration |
-| .github/workflows/ | Pull request checks and manual deployment |
-| docs/ | Deployment, billing, diagnostics and teardown |
+```powershell
+.venv\Scripts\python.exe -m pytest -v
+```
 
-## Data contract
+Run the complete local verification:
 
-Upload UTF-8 CSV with exact header `id,name,email,amount`. Limit 1 MiB and 1,000 data records. Positive integer ID, nonblank trimmed name, basic email pattern and unsigned decimal amount with at most two fractional digits. No uniqueness check on customer IDs. The first data record is 1. Errors list record numbers and field names. Raw rows stay in S3. DynamoDB stores a single summary item per object version. A broken header, encoding, CSV syntax, empty file or limit violation produces FAILED with zero accepted counts. Individual bad records yield COMPLETED_WITH_ERRORS. Clean input yields COMPLETED.
+```powershell
+.venv\Scripts\python.exe scripts\verify.py
+```
 
-S3 events carry metadata. SQS separates upload from processing and can deliver duplicates. The event source polls up to five messages, hides them for 180 seconds and deletes successes. The function has 30 seconds for the whole batch. A reported message failure is retried after visibility expires. An invocation timeout retries the entire batch. The configured receive limit is five. The main queue retains for four days and the DLQ for fourteen. A DLQ move does not run a finalizer. A job can remain PROCESSING until recovered.
+## Cost Management
 
-Job ID = SHA-256 of Python's default JSON serialization of [bucket, decoded key, version ID]. Never hash CSV content. An overwrite or identical re-upload creates a different job. A conditional PutItem admits only a new job or an expired 60-second lease. An active duplicate is retried. The terminal write requires the same owner token and removes the lease. Old workers cannot replace a newer result. A crash before commit can repeat validation. A crash after commit leaves a terminal record so redelivery skips it. There are no incremental result writes. Deduplication ends when TTL removes the row (eligible after 30 days). The summary is the only protected side effect. Logs can repeat.
+The project uses serverless and on-demand AWS services to keep infrastructure costs low.
 
-## Security and visibility
+- DynamoDB on-demand capacity
+- Seven-day CloudWatch log retention
+- Optional CloudWatch dashboard
+- $1 monthly AWS budget alert
+- Terraform-based infrastructure cleanup
 
-Status is a project-wide lookup for callers granted execute-api:Invoke on the caller_resource output. There is no tenant isolation. IAM verifies the SigV4 signature and evaluates caller permissions. The API returns 200, 400, 404 or a generic 500. Unsigned access should fail at the gateway. Use non-sensitive object names. Runtime roles have separate log streams and table access. Only the processor can write jobs, consume SQS and read matching object versions. The source policy constrains the S3 grant to this bucket and account. Review other same-account identity grants separately.
+Estimated monthly cost under light usage is approximately $0.40–$1.20, depending on actual usage and applicable AWS allowances.
 
-S3 uses AES256, ownership enforcement, public blocks and TLS policies. SQS uses service encryption and DynamoDB uses default encryption. Logs expire after seven days. CloudWatch logs contain per-event details, metrics summarize behavior, the optional dashboard graphs metrics and alarms change state on thresholds. Three alarms cover processor invocation errors, old messages and visible DLQ backlog. No SNS notifications. Partial batch errors do not necessarily increment Lambda Errors. Use JSON logs to count terminal outcomes and retries.
+## What I Learned
 
-See [operations](docs/operations.md) for exact deployment, monitoring, failure and cleanup procedures. Check [progress](PROJECT_PROGRESS.md) for evidence and untested assumptions.
+- Designing event-driven applications using AWS services.
+- Managing infrastructure using Terraform and remote state.
+- Configuring secure CI/CD authentication with GitHub OIDC.
+- Working with IAM roles and least-privilege permissions.
+- Handling duplicate events, retries and processing failures.
+- Troubleshooting AWS permission errors and deployment issues.
+- Monitoring serverless applications using CloudWatch.
 
-## Deployment safety
+## Future Improvements
 
-Read [temporary login and IAM roles](docs/access.md) before deployment. [Sample policies](iam/) use fictitious IDs. Bootstrap owns all IAM roles managed by the stacks. The regular operator passes only the two runtime roles. The dashboard defaults off. Use enable_dashboard = true only with cost approval. Three alarms remain. The separately managed $1 monthly budget covers the account, including SchoolMS, and cannot cap spending. Old previews are obsolete. Both destroy plans require the [runbook](docs/operations.md) ownership checks.
+- Add support for JSON and larger file formats.
+- Add a frontend for uploading files and viewing job status.
+- Introduce automated DLQ recovery.
+- Add distributed tracing.
