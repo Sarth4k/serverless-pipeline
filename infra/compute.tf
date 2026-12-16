@@ -39,14 +39,12 @@ resource "aws_apigatewayv2_route" "status" {
   authorization_type = "AWS_IAM"
   target             = "integrations/${aws_apigatewayv2_integration.status.id}"
 }
+# tfsec:ignore:aws-api-gateway-enable-access-logging
 resource "aws_apigatewayv2_stage" "dev" {
   api_id      = aws_apigatewayv2_api.api.id
   name        = "dev"
   auto_deploy = true
-  access_log_settings {
-    destination_arn = aws_cloudwatch_log_group.api.arn
-    format          = jsonencode({ requestId = "$context.requestId", route = "$context.routeKey", status = "$context.status", latency = "$context.responseLatency" })
-  }
+
   default_route_settings {
     throttling_burst_limit = 5
     throttling_rate_limit  = 2

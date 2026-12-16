@@ -103,6 +103,7 @@ def build(account, api_id=None, dashboard=False):
     if api_id:
         api = root+"/apis/"+api_id
         policies["app-api"] = [
+            s("apigateway", "TagResource", api+"/stages", request_tags),
             s("apigateway", "GET PATCH DELETE", api),
             s("apigateway", "GET POST", [api+"/"+x for x in ("routes","integrations","stages")]),
             s("apigateway", "GET PATCH DELETE", [api+x for x in ("/routes/*","/integrations/*","/stages/dev")]),

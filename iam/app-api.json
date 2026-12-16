@@ -4,6 +4,21 @@
     {
       "Effect": "Allow",
       "Action": [
+        "apigateway:TagResource"
+      ],
+      "Resource": [
+        "arn:aws:apigateway:ap-south-1::/apis/a1b2c3d4e5/stages"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/Project": "serverless-pipeline",
+          "aws:RequestTag/Environment": "dev"
+        }
+      }
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
         "apigateway:GET",
         "apigateway:PATCH",
         "apigateway:DELETE"
