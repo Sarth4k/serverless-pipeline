@@ -78,9 +78,10 @@
 4. **3–4 minutes.** If deployed, run the three demo commands from the runbook. Compare counts, response codes and logs. Otherwise show the fixture tests and explicitly describe them as local simulation.
 5. **4–5 minutes.** Show the workflow's branch restriction, digest approval and rollback options. Show verified evidence only. Close with limits, monitoring, ongoing cost and cleanup.
 
-## Resume wording supported by local checks
+## Resume wording supported by verification
 
 - Built Python CSV validation and job status handlers with automated tests for malformed data and API errors.
-- Implemented version-based job identity and conditional processing leases, tested locally with concurrent duplicate deliveries.
-- Authored and validated Terraform configurations for an S3, SQS, Lambda, DynamoDB and IAM-authenticated HTTP API pipeline.
+- Implemented version-based job identity and conditional processing leases, tested locally with concurrent deliveries and verified with two live duplicate events.
+- Deployed and verified Terraform infrastructure for an S3, SQS, Lambda, DynamoDB and IAM-authenticated HTTP API pipeline.
 - Automated mock Terraform checks covering queue settings, bucket protections, status authentication and retention controls.
+- Tested real IAM denial recovery, Lambda timeouts, dead-letter delivery and signed status lookups in a Mumbai AWS demonstration environment.

@@ -34,6 +34,17 @@ Before cleanup confirm exclusive ownership of the OIDC provider, destroy applica
 
 ## Processing deployment and GitHub federation
 
-The API-only apply failed with AccessDenied on the encoded HTTP API tag-on-create path. No API was created. The corrected policy template allows the required POST with project and environment request tags. The core stack was deployable independently. Its approved routine plan added 18 resources, changed 0 and destroyed 0. Verified both functions, encrypted queues, enabled event mapping and on-demand table. Bootstrap refresh and core replan showed no changes. No dashboard. Integration outcomes remain pending.
+The API-only apply failed with AccessDenied on the encoded HTTP API tag-on-create path. No API was created. The corrected policy template allows the required POST with project and environment request tags. The core stack was deployable independently. Its approved routine plan added 18 resources, changed 0 and destroyed 0. Verified both functions, encrypted queues, enabled event mapping and on-demand table. Bootstrap refresh and core replan showed no changes. No dashboard. Integration outcomes are recorded below.
 
 [CI passed](https://github.com/Sarth4k/serverless-pipeline/actions/runs/49875670225). [First OIDC check failed](https://github.com/Sarth4k/serverless-pipeline/actions/runs/49875712086). GitHub reported use_immutable_subject=true for this repository. The previous trust used only names. A bootstrap plan updated just the deployment role's subject to the exact immutable owner/repository IDs and refs/heads/main. [The retry verified a temporary STS deployment session in Mumbai](https://github.com/Sarth4k/serverless-pipeline/actions/runs/49876242602). This check did not apply Terraform. The release job remains gated.
+
+## Final verification | 2026-12-17
+
+The temporary IAM administrator session completed the operator grants only. The operator now has the verified API scope in the inline policy named api-initial and a four-hour conditional demo grant. Terraform used only the MFA-protected operator and bootstrap roles and the OIDC release role. API creation succeeded. Seven further resources were created before stage tagging and logging errors. After narrowing stage tag permissions and opting out of shared gateway logging permissions, the plan added only the missing dev stage.
+
+[Live AWS evidence](docs/live-results.md) covers the four CSV samples, signed and unsigned responses, duplicate events, IAM recovery, timeouts and DLQ. Restored both temporary fault configurations. A post-recovery upload completed. One synthetic DLQ message remains and the DLQ alarm is expected to stay in ALARM until it clears. No destructive cleanup was run.
+
+- 18 Python tests passed. Both Terraform roots validated, both configured tfsec scans passed and the project policy checks passed.
+- [GitHub plan](https://github.com/Sarth4k/serverless-pipeline/actions/runs/49881758648) and [OIDC release](https://github.com/Sarth4k/serverless-pipeline/actions/runs/49882264916) used commit f984c8b and the same reviewed digest. GitHub changed only the three alarm descriptions. Subsequent non-root plans showed zero changes for both roots.
+- Inventory: 14 bootstrap and 27 application Terraform resources including configuration objects. Two separately managed operator roles remain. Keep the existing user and external budget. No dashboard. Estimated demo cost $0.40 to $1.20 monthly before allowances. Actual cost not measured.
+- Awaiting the owner's decision on retention or teardown. Follow docs/operations.md and docs/access.md, including the shared issuer check. The external budget and unrelated workloads must be preserved.

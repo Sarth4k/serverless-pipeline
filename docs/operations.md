@@ -1,6 +1,6 @@
 # Operator runbook
 
-All commands assume PowerShell in the project root, Mumbai and an authorized short-lived AWS session. No live steps have run. Get approval for costs, account changes, publishing, deployment and destruction separately. Never include credentials, plans, state, emails or real data in Git or screenshots.
+All commands assume PowerShell in the project root, Mumbai and an authorized short-lived AWS session. The project is already deployed. Do not repeat first-install steps. Review changes and obtain explicit approval before destructive operations. Never include credentials, plans, state, emails or real data in Git or screenshots.
 
 ## Before creating anything
 
@@ -21,6 +21,8 @@ The $1 monthly account-wide budget is independently managed. The existing Server
 Read [operator access and isolation](access.md) first. Run each phase in the corresponding operator session. The two operators must exchange verified non-secret outputs, not credentials or bootstrap state.
 
 ## Operator deployment
+
+For Windows automation, pass case-sensitive inputs explicitly if the shell uppercases variable names. Use -var=account=ACCOUNT for both roots and -var=create_oidc=true -var=api_id=API_ID for this deployed bootstrap. Preserve the live API ID even during application teardown. Never set create_oidc=false while this state owns the issuer.
 
 Terraform configuration describes desired resources. State maps addresses to deployed IDs. Plan shows a proposed diff. Apply executes a reviewed plan. Keep bootstrap state private on encrypted storage with a secure backup. It contains confidential resource metadata. Use a single bootstrap operator. Only application state is remote. Never lose bootstrap state or delete the backend first.
 
@@ -56,13 +58,21 @@ Retain the api_id input for future bootstrap plans. S3 state uses versioning, na
 
 After explicit approval create an empty Sarth4k/serverless-pipeline repo, protect main, require reviews and secure workflow changes. Inspect git status, git diff --cached and run a secret scan before any push. CI runs tests, packaging, Terraform checks and tfsec and project policy checks on pull requests and main. No PR cloud credentials. Set repository variables AWS_ACCOUNT_ID and AWS_ROLE_ARN from approved outputs. Only enable DEPLOY_ENABLED=true after separate approval. No long-lived keys.
 
-The OIDC provider exchanges a main-branch GitHub token for STS credentials. Any workflow on that branch with id-token write can request the role. Restrict write access. The role can update Lambda code/configuration, and alarms, read the project and update state. It cannot provision the full stack. Operators handle IAM, storage and structural changes. Review scoped AWS read denials during first live refresh. Do not grant admin.
+GitHub uses the immutable owner and repository IDs plus refs/heads/main for this repository. The OIDC provider exchanges a main-branch GitHub token for STS credentials. Any workflow on that branch with id-token write can request the role. Restrict write access. The role can update Lambda code/configuration, and alarms, read the project and update state. It cannot provision the full stack. Operators handle IAM, storage and structural changes. Review scoped AWS read denials during first live refresh. Do not grant admin.
 
 Dispatch Pipeline on main with empty digest. Compare commit, addresses and full private local plan. Review costs. Only after approval, dispatch again with the matching digest. The release job replans and rejects changed digests, creation, replacement, deletion and updates outside its allowlist. State and plan files stay off public artifacts. No automatic destroy. The digest checks consistency, it does not enforce independent reviewers.
 
 ## Demo and diagnosis
 
-The demo identity needs upload, signed invocation, GetItem and backend read access. Use synthetic samples. The script checks unsigned denial, unknown ID, terminal outcome and API/table agreement.
+See [verified outcomes](live-results.md). On the original Windows workspace, while the isolated pipeline-signin login and temporary exercise grant are valid, run the following from the repository root. These helpers are local and ignored by Git. Do not use the default profile.
+
+```powershell
+.venv/Scripts/python build/smoke.py
+.venv/Scripts/python build/live_samples.py
+.venv/Scripts/python build/timing.py
+```
+
+For a fresh checkout configure pipeline-app as documented in access.md, initialize the existing backend and use the portable commands below. The demo identity needs upload, signed invocation, GetItem and backend read access. Use synthetic samples. The script checks unsigned denial, unknown ID, terminal outcome and API/table agreement.
 
 ```powershell
 .venv/Scripts/python scripts/demo.py samples/valid.csv
@@ -74,18 +84,18 @@ aws cloudwatch describe-alarms --alarm-name-prefix serverless-pipeline-dev
 # Optional dashboard only
 # aws cloudwatch get-dashboard --dashboard-name serverless-pipeline-dev-dashboard
 aws sqs get-queue-attributes --queue-url (terraform -chdir=infra output -raw dlq) --attribute-names ApproximateNumberOfMessages
-aws lambda list-event-source-mappings --function-name serverless-pipeline-dev-processor
+terraform -chdir=infra state show aws_lambda_event_source_mapping.main
 ```
 
 Logs Insights on processor: `fields status | filter ispresent(status) | stats count(*) by status`. Check invocations, duration, errors, backlog, oldest age and API 4xx/5xx over the same UTC window. Allow metric publication delay.
 
 | Isolated exercise | Diagnosis and recovery | AWS result |
 |---|---|---|
-| Malformed CSV | Compare FAILED header and mixed row counts. Fix file and upload a new version. | Pending |
-| Duplicate | Replay the identical S3 message with the original version via an authorized project queue sender. Check duplicate log and unchanged finish time. | Pending |
-| IAM denial | After separate plan approval remove only processor GetObjectVersion. Upload one sample, confirm AccessDenied and retry, immediately restore via reviewed rollback. | Pending |
-| Timeout | On an isolated test stack only, add a forced sleep longer than 30 seconds. Observe timeout logs, five receives and DLQ. Restore original ZIP immediately after verification. | Pending |
-| Missing signature | Compare unsigned 403 and signed 200. Check region, clock, session and invoke ARN. | Pending |
+| Malformed CSV | Compare FAILED header and mixed row counts. Fix file and upload a new version. | Verified FAILED and mixed counts |
+| Duplicate | Replay the identical S3 message with the original version via an authorized project queue sender. Check duplicate log and unchanged finish time. | Two duplicate skips |
+| IAM denial | After separate plan approval remove only processor GetObjectVersion. Upload one sample, confirm AccessDenied and retry, immediately restore via reviewed rollback. | AccessDenied then COMPLETED |
+| Timeout | In an isolated exercise delay only a unique marker beyond the temporary function timeout. Observe timeout logs, five receives and DLQ. Restore original ZIP immediately after verification. | Five timeouts and one DLQ message |
+| Missing signature | Compare unsigned 403 and signed 200. Check region, clock, session and invoke ARN. | Unsigned 403, signed 200 |
 
 Prepare rollback before injection, restore in a finally path even on errors, and confirm a clean plan. Redrive only approved project messages after fixing the cause. Confirm a terminal job, drained backlog and recovered alarms. Never use production data.
 
