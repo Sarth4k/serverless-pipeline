@@ -24,7 +24,12 @@ resource "aws_cloudwatch_dashboard" "main" {
   }] })
 }
 resource "aws_cloudwatch_metric_alarm" "main" {
-  for_each            = { for k, m in local.metrics : k => m if contains(["age", "dead", "processor"], k) }
+  for_each = { for k, m in local.metrics : k => m if contains(["age", "dead", "processor"], k) }
+  alarm_description = {
+    age       = "Oldest job is at least five minutes old. Check Lambda throttles and the event source mapping."
+    dead      = "A job exhausted its retries. Inspect processor logs and correct the cause before redrive."
+    processor = "A Lambda invocation failed. Check timeout, memory and CloudWatch logs for this minute."
+  }[each.key]
   alarm_name          = "${local.name}-${each.key}"
   namespace           = each.value[0]
   metric_name         = each.value[1]
