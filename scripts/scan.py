@@ -37,7 +37,7 @@ for root, bucket in [("bootstrap", "state"), ("infra", "uploads")]:
         require(len([k for k in resources if k.startswith("aws_iam_role.fn")]) == 2, "separate runtime roles")
         trust = Path(root, "identity.tf").read_text()
         require(all(x in trust for x in ["StringEquals", "sts.amazonaws.com",
-                "repo:Sarth4k/serverless-pipeline:ref:refs/heads/main", "sts:AssumeRoleWithWebIdentity"])
+                "repo:Sarth4k@113513760/serverless-pipeline@1499621256:ref:refs/heads/main", "sts:AssumeRoleWithWebIdentity"])
                 and "AdministratorAccess" not in trust, "OIDC trust markers")
         continue
     require(resources["aws_apigatewayv2_route.status"]["authorization_type"] == "AWS_IAM", "signed API")

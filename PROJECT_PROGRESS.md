@@ -31,3 +31,9 @@ Verified serverless-deployer and MFA-protected STS sessions for both operator ro
 The targeted HTTP API plan proposes one creation and no changes or deletions. It requires separate approval. The API ID will scope subsequent operator permissions. The app stack, live tests, OIDC exchange and release remain pending. [Hosted CI](https://github.com/Sarth4k/serverless-pipeline/actions/runs/49868339533) passed for the previous documentation update. No deployment workflow enabled.
 
 Before cleanup confirm exclusive ownership of the OIDC provider, destroy application resources first and preserve the external budget and existing IAM user. Retain infrastructure until an explicit decision after testing.
+
+## Processing deployment and GitHub federation
+
+The API-only apply failed with AccessDenied on the encoded HTTP API tag-on-create path. No API was created. The corrected policy template allows the required POST with project and environment request tags. The core stack was deployable independently. Its approved routine plan added 18 resources, changed 0 and destroyed 0. Verified both functions, encrypted queues, enabled event mapping and on-demand table. Bootstrap refresh and core replan showed no changes. No dashboard. Integration outcomes remain pending.
+
+[CI passed](https://github.com/Sarth4k/serverless-pipeline/actions/runs/49875670225). [First OIDC check failed](https://github.com/Sarth4k/serverless-pipeline/actions/runs/49875712086). GitHub reported use_immutable_subject=true for this repository. The previous trust used only names. A bootstrap plan updated just the deployment role's subject to the exact immutable owner/repository IDs and refs/heads/main. [The retry verified a temporary STS deployment session in Mumbai](https://github.com/Sarth4k/serverless-pipeline/actions/runs/49876242602). This check did not apply Terraform. The release job remains gated.

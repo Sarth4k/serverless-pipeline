@@ -1,6 +1,6 @@
 # Serverless CSV pipeline | Mumbai
 
-A small AWS demonstration with a private upload path, version-aware retries and a signed job lookup. **Private GitHub CI verified. Bootstrap deployed and verified in Mumbai. Application deployment pending.** See [progress](PROJECT_PROGRESS.md), [operations](docs/operations.md) and [practice](PRACTICE.md).
+A small AWS demonstration with a private upload path, version-aware retries and a signed job lookup. **Private GitHub CI verified. Bootstrap and processing resources deployed in Mumbai. GitHub OIDC verified. API and end-to-end tests pending.** See [progress](PROJECT_PROGRESS.md), [operations](docs/operations.md) and [practice](PRACTICE.md).
 
 ```mermaid
 flowchart LR

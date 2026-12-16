@@ -23,7 +23,7 @@ resource "aws_iam_role" "deploy" {
   assume_role_policy = jsonencode({ Version = "2012-10-17", Statement = [{
     Effect    = "Allow", Action = "sts:AssumeRoleWithWebIdentity",
     Principal = { Federated = var.create_oidc ? aws_iam_openid_connect_provider.github[0].arn : data.aws_iam_openid_connect_provider.existing[0].arn },
-    Condition = { StringEquals = { "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com", "token.actions.githubusercontent.com:sub" = "repo:Sarth4k/serverless-pipeline:ref:refs/heads/main" } }
+    Condition = { StringEquals = { "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com", "token.actions.githubusercontent.com:sub" = "repo:Sarth4k@113513760/serverless-pipeline@1499621256:ref:refs/heads/main" } }
   }] })
 }
 variable "api_id" {
