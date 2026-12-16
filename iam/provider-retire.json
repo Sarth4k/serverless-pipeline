@@ -1,0 +1,20 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "iam:DeleteOpenIDConnectProvider"
+      ],
+      "Resource": [
+        "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/Project": "serverless-pipeline",
+          "aws:ResourceTag/Environment": "dev"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "apigateway:GET",
+        "apigateway:PATCH",
+        "apigateway:DELETE"
+      ],
+      "Resource": [
+        "arn:aws:apigateway:ap-south-1::/apis/a1b2c3d4e5"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "apigateway:GET",
+        "apigateway:POST"
+      ],
+      "Resource": [
+        "arn:aws:apigateway:ap-south-1::/apis/a1b2c3d4e5/routes",
+        "arn:aws:apigateway:ap-south-1::/apis/a1b2c3d4e5/integrations",
+        "arn:aws:apigateway:ap-south-1::/apis/a1b2c3d4e5/stages"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "apigateway:GET",
+        "apigateway:PATCH",
+        "apigateway:DELETE"
+      ],
+      "Resource": [
+        "arn:aws:apigateway:ap-south-1::/apis/a1b2c3d4e5/routes/*",
+        "arn:aws:apigateway:ap-south-1::/apis/a1b2c3d4e5/integrations/*",
+        "arn:aws:apigateway:ap-south-1::/apis/a1b2c3d4e5/stages/dev"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "apigateway:GET",
+        "apigateway:PUT",
+        "apigateway:DELETE"
+      ],
+      "Resource": [
+        "arn:aws:apigateway:ap-south-1::/tags/arn:aws:apigateway:ap-south-1::/apis/a1b2c3d4e5",
+        "arn:aws:apigateway:ap-south-1::/tags/arn:aws:apigateway:ap-south-1::/apis/a1b2c3d4e5/stages/dev",
+        "arn:aws:apigateway:ap-south-1::/tags/arn%3Aaws%3Aapigateway%3Aap-south-1%3A%3A%2Fapis%2Fa1b2c3d4e5",
+        "arn:aws:apigateway:ap-south-1::/tags/arn%3Aaws%3Aapigateway%3Aap-south-1%3A%3A%2Fapis%2Fa1b2c3d4e5%2Fstages%2Fdev"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "apigateway:POST"
+      ],
+      "Resource": [
+        "arn:aws:apigateway:ap-south-1::/apis"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "apigateway:Request/ApiName": "serverless-pipeline-dev-api",
+          "aws:RequestTag/Project": "serverless-pipeline"
+        }
+      }
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "apigateway:GET"
+      ],
+      "Resource": [
+        "arn:aws:apigateway:ap-south-1::/apis/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/Project": "serverless-pipeline",
+          "aws:ResourceTag/Environment": "dev"
+        }
+      }
+    }
+  ]
+}
