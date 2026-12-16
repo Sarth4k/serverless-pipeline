@@ -1,0 +1,24 @@
+name: Verify AWS federation
+on:
+  workflow_dispatch:
+permissions:
+  id-token: write
+jobs:
+  identity:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ap-south-1
+          allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
+          mask-aws-account-id: true
+          role-session-name: pipeline-identity-check
+      - name: Verify temporary deployment identity
+        run: |
+          set -eu
+          arn=$(aws sts get-caller-identity --query Arn --output text)
+          [[ "$arn" == arn:aws:sts::*:assumed-role/serverless-pipeline-dev-deploy/pipeline-identity-check ]]
+          [[ "$AWS_REGION" == ap-south-1 ]]
+          echo "Verified project deployment role in Mumbai"

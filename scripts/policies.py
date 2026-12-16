@@ -96,17 +96,24 @@ def build(account, api_id=None, dashboard=False):
         policies["app-monitor"].append(s("cloudwatch", "GetDashboard PutDashboard DeleteDashboards",
                                          f"arn:aws:cloudwatch::{a}:dashboard/{n}-dashboard"))
     root = f"arn:aws:apigateway:{r}::"
+    from urllib.parse import quote
+    tag_path = root+"/tags/"+quote(root+"/v2/apis/",safe="")
+    request_tags = {"StringEquals":{"aws:RequestTag/Project":"serverless-pipeline",
+                                      "aws:RequestTag/Environment":"dev"}}
     if api_id:
         api = root+"/apis/"+api_id
         policies["app-api"] = [
             s("apigateway", "GET PATCH DELETE", api),
             s("apigateway", "GET POST", [api+"/"+x for x in ("routes","integrations","stages")]),
             s("apigateway", "GET PATCH DELETE", [api+x for x in ("/routes/*","/integrations/*","/stages/dev")]),
+            s("apigateway", "POST", tag_path+api_id+"%2Fstages%2F*", request_tags),
+            s("apigateway", "GET POST PUT DELETE", [tag_path+api_id,tag_path+api_id+"%2Fstages%2Fdev"]),
             s("apigateway", "GET PUT DELETE", [root+"/tags/"+x for x in
               (api, api+"/stages/dev", api.replace(":","%3A").replace("/","%2F"),
                (api+"/stages/dev").replace(":","%3A").replace("/","%2F"))])]
     else:
         policies["api-initial"] = [
+            s("apigateway", "POST", tag_path+"*", request_tags),
             s("apigateway", "POST", root+"/apis", {"StringEquals":{
                 "apigateway:Request/ApiName": n+"-api", "aws:RequestTag/Project":"serverless-pipeline"}}),
             s("apigateway", "GET", root+"/apis/*", tag)]

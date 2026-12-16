@@ -54,3 +54,10 @@ def test_destroy_guard():
     with pytest.raises(ValueError):
         check("bootstrap",ACCOUNT,oidc)
     assert check("bootstrap",ACCOUNT,oidc,exclusive_oidc=True)==1
+
+def test_gateway_tag_creation():
+    rows = build(ACCOUNT)["api-initial"]["Statement"]
+    grant, = [r for r in rows if "/tags/" in r["Resource"][0]]
+    assert grant["Action"] == ["apigateway:POST"]
+    assert grant["Resource"][0].endswith("%2Fv2%2Fapis%2F*")
+    assert grant["Condition"]["StringEquals"]["aws:RequestTag/Project"] == "serverless-pipeline"

@@ -40,6 +40,34 @@
     {
       "Effect": "Allow",
       "Action": [
+        "apigateway:POST"
+      ],
+      "Resource": [
+        "arn:aws:apigateway:ap-south-1::/tags/arn%3Aaws%3Aapigateway%3Aap-south-1%3A%3A%2Fv2%2Fapis%2Fa1b2c3d4e5%2Fstages%2F*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/Project": "serverless-pipeline",
+          "aws:RequestTag/Environment": "dev"
+        }
+      }
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "apigateway:GET",
+        "apigateway:POST",
+        "apigateway:PUT",
+        "apigateway:DELETE"
+      ],
+      "Resource": [
+        "arn:aws:apigateway:ap-south-1::/tags/arn%3Aaws%3Aapigateway%3Aap-south-1%3A%3A%2Fv2%2Fapis%2Fa1b2c3d4e5",
+        "arn:aws:apigateway:ap-south-1::/tags/arn%3Aaws%3Aapigateway%3Aap-south-1%3A%3A%2Fv2%2Fapis%2Fa1b2c3d4e5%2Fstages%2Fdev"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
         "apigateway:GET",
         "apigateway:PUT",
         "apigateway:DELETE"
