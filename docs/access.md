@@ -1,11 +1,11 @@
 # Operator access and safe removal
 
-This is an offline setup guide. No identities or policies have been installed. The JSON files in [iam](../iam/) use the example account 123456789012 and API a1b2c3d4e5. Never install the examples unchanged. SchoolMS must stay outside this project's state, IAM and cleanup scope.
+Current onboarding is recorded in [progress](../PROJECT_PROGRESS.md). Do not repeat completed setup. The JSON files in [iam](../iam/) use the example account 123456789012 and API a1b2c3d4e5. Never install the examples unchanged. SchoolMS must stay outside this project's state, IAM and cleanup scope.
 
 ## Prepare short-lived access
 
 1. Have an authorized IAM administrator use their existing MFA-protected administrative session. Never use root credentials. Prefer IAM Identity Center if already available. For the requested IAM user, create or inspect **serverless-deployer** with console access only, an MFA device and no access keys. Do not reuse an identity with SchoolMS access. Review all groups, inline policies, managed policies and role trusts first.
-2. Grant that user AWS's **SignInLocalDevelopmentAccess** policy and permission to assume only the regular operator role. The operator role is separate from both Lambda roles and the GitHub deployment role. Have the administrator create **serverless-pipeline-dev-operator** and **serverless-pipeline-dev-bootstrap-operator** outside the stacks. Trust only the corresponding named operator. Use a separate, approved non-root identity for bootstrap. Never grant the regular user permission to assume bootstrap.
+2. Grant that user AWS's **SignInLocalDevelopmentAccess** policy and permission to assume only the regular operator role. The operator role is separate from both Lambda roles and the GitHub deployment role. Have the administrator create **serverless-pipeline-dev-operator** and **serverless-pipeline-dev-bootstrap-operator** outside the stacks. Trust only the corresponding named operator. For this single-operator lab both roles trust serverless-deployer with MFA. Use separate operators for production.
 3. Example user policy and matching regular role trust follow. Replace ACCOUNT with the verified 12-digit account. Require MFA for console sign-in and use a one-hour role session limit. For bootstrap substitute the exact bootstrap operator principal and role in both documents.
 
 ```json
@@ -13,7 +13,7 @@ This is an offline setup guide. No identities or policies have been installed. T
 ```
 
 ```json
-{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":"arn:aws:iam::ACCOUNT:user/serverless-deployer"},"Action":"sts:AssumeRole"}]}
+{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":"arn:aws:iam::ACCOUNT:user/serverless-deployer"},"Action":"sts:AssumeRole","Condition":{"Bool":{"aws:MultiFactorAuthPresent":"true"}}}]}
 ```
 
 4. After approval, use CLI v2 browser login on your own Windows profile. The CLI stores a temporary session locally. Never paste it into a terminal command, Terraform variable or GitHub secret. Use a fresh shell with no inherited AWS credential variables. Do not overwrite existing profiles.

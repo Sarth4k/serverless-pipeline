@@ -1,6 +1,6 @@
 # Serverless CSV pipeline | Mumbai
 
-A small AWS demonstration with a private upload path, version-aware retries and a signed job lookup. **Local project. No cloud deployment verified.** See [progress](PROJECT_PROGRESS.md), [operations](docs/operations.md) and [practice](PRACTICE.md).
+A small AWS demonstration with a private upload path, version-aware retries and a signed job lookup. **Private GitHub CI verified. Operator IAM setup started. No Terraform deployment yet.** See [progress](PROJECT_PROGRESS.md), [operations](docs/operations.md) and [practice](PRACTICE.md).
 
 ```mermaid
 flowchart LR
