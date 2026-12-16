@@ -16,7 +16,7 @@ Mumbai configured. STS identity confirmed, account ending 2268. Active paid plan
 - Application speculative plan against authenticated provider in ignored build/preview with backend removed and package paths adjusted: 32 add, 0 change, 0 destroy. Empty local state. Neither preview saved for apply.
 - Inventory created by this project: none. At that earlier checkpoint no infrastructure changes or publication had occurred. No observed usage charges attributed to this project.
 
-## Current checkpoint
+## Earlier onboarding checkpoint
 
 The private repository is published. [Hosted CI passed on 1b0a011](https://github.com/Sarth4k/serverless-pipeline/actions/runs/49867930021) after adding the signed Linux AWS provider checksum. The [initial run](https://github.com/Sarth4k/serverless-pipeline/actions/runs/49867393024) failed during validation because the lock file contained the Windows package hash only. Both roots now include both platforms. The local suite passed 17 tests, Terraform validation, configured tfsec and project checks after removing budget management.
 
@@ -24,8 +24,10 @@ The existing external Serverless-Budget is $1 monthly with 85% and 100% actual a
 
 AWS onboarding used the existing root session only for initial IAM administration and preflight, never Terraform. The existing serverless-deployer user had console access and no access keys. Added SignInLocalDevelopmentAccess and PipelineSelfEnrollMFA for its own device. Created serverless-pipeline-dev-operator (app-storage, app-compute, app-monitor, api-initial) and serverless-pipeline-dev-bootstrap-operator (bootstrap, provider-create). Both trust only that IAM user with MFA and allow one-hour sessions. This separates role permissions but uses one human operator. No permanent keys created. MFA enrollment and temporary browser authentication are pending. Both operator roles and onboarding grants are outside Terraform. Retire only the new grants and roles after separate approval. Preserve the existing user, budget and unrelated resources.
 
-## Remaining work
+## 2026-12-17 | Bootstrap verified
 
-1. Verify MFA and temporary role sessions. Check live resource collisions and credits. Obtain separate approval for each new saved plan. Previous previews are obsolete.
-2. Bootstrap, initialize remote state, create and scope the API, deploy application, verify CI OIDC and release.
-3. Exercise live integration and failure recovery, document evidence, then ask whether to retain or destroy.
+Verified serverless-deployer and MFA-protected STS sessions for both operator roles in ap-south-1. Applied the approved bootstrap plan with the bootstrap role. Terraform reported 14 added, 0 changed, 0 destroyed. A subsequent refresh and plan reported no changes. The 14 resources comprise the private S3 state bucket and six controls, a GitHub OIDC provider, three roles and three inline policies. Keep the untracked bootstrap state protected. The application backend was initialized with the regular operator, S3 encryption and native locking. Budget remains external at $1. Dashboard disabled.
+
+The targeted HTTP API plan proposes one creation and no changes or deletions. It requires separate approval. The API ID will scope subsequent operator permissions. The app stack, live tests, OIDC exchange and release remain pending. [Hosted CI](https://github.com/Sarth4k/serverless-pipeline/actions/runs/49868339533) passed for the previous documentation update. No deployment workflow enabled.
+
+Before cleanup confirm exclusive ownership of the OIDC provider, destroy application resources first and preserve the external budget and existing IAM user. Retain infrastructure until an explicit decision after testing.
